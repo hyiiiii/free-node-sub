@@ -45,8 +45,8 @@ CONCURRENCY = 32
 # Purity stage: exit-IP check through the fastest alive nodes.
 # Runs only in GitHub Actions (or PURITY_CHECK=1) so local runs never
 # connect through nodes.
-PURITY_MAX_CANDIDATES = 120
-PURITY_MAX_DELAY_MS = 3000
+PURITY_MAX_CANDIDATES = 250
+PURITY_MAX_DELAY_MS = 6000
 
 
 def plain(obj):
@@ -65,7 +65,7 @@ HOSTING_KEYWORDS = (
     "vultr", "amazon", "azure", "oracle", "alibaba", "tencent", "m247",
     "path network", "cogent", "choopa", "quadranet", "psychz", "colocrossing",
     "buyvm", "frantech", "racknerd", "hostinger", "contabo", "netcup",
-    "ntt data", "deep-blue", "leaseweb", "worldstream", "servers.com", "aeza", "pq.hosting",
+    "ntt data", "deep-blue", "greenhost", "gsl networks", "leaseweb", "worldstream", "servers.com", "aeza", "pq.hosting",
 )
 RESIDENTIAL_KEYWORDS = (
     "fiber", "fibre", "telecom", "broadband", "cable", "communications",
@@ -349,7 +349,7 @@ def main():
             node = dict(by_name[name])
             node["name"] = f"[A纯净|{info['country_code']}] {name}"
             clean.append(node)
-        if len(clean) < 3:
+        if len(clean) == 0:
             for name, info in ranked:
                 if info["tier"] != "B" or info["exit_ip"] in seen_ips:
                     continue
