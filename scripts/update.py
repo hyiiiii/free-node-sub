@@ -59,16 +59,42 @@ def plain(obj):
     return obj
 
 
+HOSTING_KEYWORDS = (
+    "datacamp", "gthost", "tempest", "hosting", "cloud", "vps", "server",
+    "datacenter", "data center", "hetzner", "ovh", "digitalocean", "linode",
+    "vultr", "amazon", "azure", "oracle", "alibaba", "tencent", "m247",
+    "path network", "cogent", "choopa", "quadranet", "psychz", "colocrossing",
+    "buyvm", "frantech", "racknerd", "hostinger", "contabo", "netcup",
+    "ntt data", "deep-blue", "leaseweb", "worldstream", "servers.com", "aeza", "pq.hosting",
+)
+RESIDENTIAL_KEYWORDS = (
+    "fiber", "fibre", "telecom", "broadband", "cable", "communications",
+    "rcn", "comcast", "charter", "spectrum", "verizon", "at&t", "cox",
+    "chunghwa", "hinet", "kddi", "ntt docomo", "softbank", "sk broadband",
+    "kt corporation", "lg uplus", "deutsche telekom", "vodafone", "orange",
+    "telefonica", "movistar", "claro", "telcel", "totalplay", "megacable",
+    "rogers", "bell canada", "telus", "shaw", "optus", "telstra", "tpg",
+    "singtel", "starhub", "myrepublic", "true internet", "ais fibre",
+)
+
+
 def score_purity(info):
-    """Tier exit IPs by ip-api flags: hosting=datacenter, proxy=flagged
-    proxy/VPN, mobile=carrier network (closest to residential)."""
+    """Tier exit IPs. ip-api flags alone mislabel some hosting ranges as
+    clean (e.g. Datacamp/GTHost), so ISP/org keywords override them:
+    known hosting companies demote to C/D, known residential ISPs boost."""
     hosting = bool(info.get("hosting"))
     proxy = bool(info.get("proxy"))
     mobile = bool(info.get("mobile"))
-    if mobile and not hosting:
+    text = " ".join(str(info.get(k) or "") for k in ("isp", "org", "as")).lower()
+    if any(k in text for k in HOSTING_KEYWORDS):
+        hosting = True
+    residential = any(k in text for k in RESIDENTIAL_KEYWORDS)
+    if residential and not hosting and not proxy:
+        return "A", 98
+    if mobile and not hosting and not proxy:
         return "A", 95
     if not hosting and not proxy:
-        return "A", 90
+        return "A", 88
     if not hosting and proxy:
         return "B", 60
     if hosting and not proxy:
