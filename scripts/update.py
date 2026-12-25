@@ -65,7 +65,7 @@ HOSTING_KEYWORDS = (
     "vultr", "amazon", "azure", "oracle", "alibaba", "tencent", "m247",
     "path network", "cogent", "choopa", "quadranet", "psychz", "colocrossing",
     "buyvm", "frantech", "racknerd", "hostinger", "contabo", "netcup",
-    "ntt data", "deep-blue", "greenhost", "gsl networks", "leaseweb", "worldstream", "servers.com", "aeza", "pq.hosting",
+    "ntt data", "deep-blue", "greenhost", "gsl networks", "ipxo", "netactuate", "hivelocity", "oneprovider", "zont", "leaseweb", "worldstream", "servers.com", "aeza", "pq.hosting",
 )
 RESIDENTIAL_KEYWORDS = (
     "fiber", "fibre", "telecom", "broadband", "cable", "communications",
@@ -93,10 +93,12 @@ def score_purity(info):
         return "A", 98
     if mobile and not hosting and not proxy:
         return "A", 95
+    if residential and not hosting and proxy:
+        return "B", 75
     if not hosting and not proxy:
-        return "A", 88
+        return "B", 70
     if not hosting and proxy:
-        return "B", 60
+        return "B", 55
     if hosting and not proxy:
         return "C", 35
     return "D", 10
@@ -200,7 +202,8 @@ def self_commit():
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
     files = ["subscription.txt", "clash.yaml", "status.json",
-             "subscription-clean.txt", "purity.json", "README.md"]
+             "subscription-clean.txt", "subscription-clean-plus.txt",
+             "purity.json", "README.md"]
     files = [f for f in files if os.path.exists(os.path.join(ROOT, f))]
     def git(*args):
         return subprocess.run(["git", "-C", ROOT, *args],
@@ -361,6 +364,18 @@ def main():
             clean_count = write_subscription(
                 clean, sub_bin, "subscription-clean.txt", "clean")
             print(f"clean nodes: {len(clean)} share links: {clean_count}")
+        plus, seen_plus = [], set()
+        for name, info in ranked:
+            if info["score"] < 70 or info["exit_ip"] in seen_plus:
+                continue
+            seen_plus.add(info["exit_ip"])
+            node = dict(by_name[name])
+            node["name"] = f"[{info['tier']}净|{info['country_code']}] {name}"
+            plus.append(node)
+        if plus:
+            n = write_subscription(plus, sub_bin,
+                                   "subscription-clean-plus.txt", "cleanplus")
+            print(f"clean-plus nodes: {len(plus)} share links: {n}")
         with open(os.path.join(ROOT, "purity.json"), "w", encoding="utf8") as f:
             json.dump({
                 "updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
