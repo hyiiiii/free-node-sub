@@ -37,11 +37,21 @@ SOURCES = [
     ("ermaozi-public", "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml"),
     ("nomorewalls-public", "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.meta.yml"),
     ("pawdroid-public", "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub"),
+    ("leilao-verified", "https://raw.githubusercontent.com/LeilaoMi/AutoMergePublicNodes-Optimized/main/output/verified.yaml"),
+    ("leilao-global", "https://raw.githubusercontent.com/LeilaoMi/AutoMergePublicNodes-Optimized/main/output/global.yaml"),
+    ("ripaojiedian-public", "https://raw.githubusercontent.com/ripaojiedian/freenode/main/clash"),
+    ("tssf-public", "https://raw.githubusercontent.com/ts-sf/fly/main/clash"),
+    ("eternity-public", "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity.yml"),
+    ("shaoyou-public", "https://raw.githubusercontent.com/shaoyouvip/free/main/all.yaml"),
+    ("v2rayfree-public", "https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub"),
+    ("zhuhai-public", "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml"),
+    ("free18-public", "https://raw.githubusercontent.com/free18/v2ray/main/c.yaml"),
+    ("learnhard-public", "https://raw.githubusercontent.com/vxiaov/free_proxies/main/clash/clash.provider.yaml"),
 ]
 
 TEST_URL = "https://www.google.com/favicon.ico"
 TIMEOUT_MS = 6000
-CONCURRENCY = 32
+CONCURRENCY = 64
 # Purity stage: exit-IP check through the fastest alive nodes.
 # Runs only in GitHub Actions (or PURITY_CHECK=1) so local runs never
 # connect through nodes.
@@ -109,7 +119,20 @@ def purity_check(alive, clash_bin):
     Returns {proxy_name: {tier, score, exit_ip, country, isp, ...}}."""
     import tempfile
     candidates = [(plain(p), d) for p, d in alive if d <= PURITY_MAX_DELAY_MS]
-    candidates = candidates[:PURITY_MAX_CANDIDATES]
+    # Residential exits are rarely the fastest; check name-hinted
+    # native/residential nodes first, then by delay. One per server.
+    hints = ("非代理", "原生", "住宅", "家宽", "residential", "native")
+    candidates.sort(key=lambda x: (
+        0 if any(h in str(x[0].get("name", "")).lower() for h in hints) else 1,
+        x[1]))
+    seen, unique = set(), []
+    for p, d in candidates:
+        key = (str(p.get("server")), str(p.get("port")))
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append((p, d))
+    candidates = unique[:PURITY_MAX_CANDIDATES]
     if not candidates:
         return {}
     for p, _ in candidates:
