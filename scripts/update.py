@@ -42,6 +42,153 @@ SOURCES = [
 TEST_URL = "https://www.google.com/favicon.ico"
 TIMEOUT_MS = 6000
 CONCURRENCY = 32
+# Purity stage: exit-IP check through the fastest alive nodes.
+# Runs only in GitHub Actions (or PURITY_CHECK=1) so local runs never
+# connect through nodes.
+PURITY_MAX_CANDIDATES = 120
+PURITY_MAX_DELAY_MS = 3000
+
+
+def plain(obj):
+    if isinstance(obj, dict):
+        return {str(k): plain(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [plain(v) for v in obj]
+    if isinstance(obj, str):
+        return str(obj)
+    return obj
+
+
+def score_purity(info):
+    """Tier exit IPs by ip-api flags: hosting=datacenter, proxy=flagged
+    proxy/VPN, mobile=carrier network (closest to residential)."""
+    hosting = bool(info.get("hosting"))
+    proxy = bool(info.get("proxy"))
+    mobile = bool(info.get("mobile"))
+    if mobile and not hosting:
+        return "A", 95
+    if not hosting and not proxy:
+        return "A", 90
+    if not hosting and proxy:
+        return "B", 60
+    if hosting and not proxy:
+        return "C", 35
+    return "D", 10
+
+
+def purity_check(alive, clash_bin):
+    """Connect through each candidate node and record its exit IP info.
+    Returns {proxy_name: {tier, score, exit_ip, country, isp, ...}}."""
+    import tempfile
+    candidates = [(plain(p), d) for p, d in alive if d <= PURITY_MAX_DELAY_MS]
+    candidates = candidates[:PURITY_MAX_CANDIDATES]
+    if not candidates:
+        return {}
+    for p, _ in candidates:
+        p.pop("sub", None)
+        p.pop("liveness", None)
+    config = {
+        "mixed-port": 17890, "allow-lan": False, "mode": "rule",
+        "log-level": "error", "external-controller": "127.0.0.1:19090",
+        "proxies": [p for p, _ in candidates],
+        "proxy-groups": [{"name": "PURITY", "type": "select",
+                          "proxies": [p["name"] for p, _ in candidates]}],
+        "rules": ["MATCH,PURITY"],
+    }
+    tmp = tempfile.mkdtemp(prefix="purity-")
+    cfg_path = os.path.join(tmp, "config.yaml")
+    with open(cfg_path, "w", encoding="utf8") as f:
+        yaml.safe_dump(config, f, allow_unicode=True, sort_keys=False)
+    binpath = os.path.join(AGG, "clash", clash_bin)
+    os.chmod(binpath, 0o755)
+    proc = subprocess.Popen([binpath, "-d", tmp, "-f", cfg_path],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({"http": "http://127.0.0.1:17890",
+                                     "https": "http://127.0.0.1:17890"}))
+    fields = "status,countryCode,country,isp,org,as,hosting,proxy,mobile,query"
+    results = {}
+    try:
+        time.sleep(3)
+        last_call = 0.0
+        for p, delay in candidates:
+            try:
+                req = urllib.request.Request(
+                    "http://127.0.0.1:19090/proxies/PURITY",
+                    data=json.dumps({"name": p["name"]}).encode(),
+                    headers={"Content-Type": "application/json"}, method="PUT")
+                urllib.request.urlopen(req, timeout=5).read()
+                # ip-api free tier: 45 requests/minute
+                wait = 1.4 - (time.time() - last_call)
+                if wait > 0:
+                    time.sleep(wait)
+                last_call = time.time()
+                body = opener.open(f"http://ip-api.com/json/?fields={fields}",
+                                   timeout=10).read().decode()
+                info = json.loads(body)
+                if info.get("status") != "success":
+                    continue
+                tier, score = score_purity(info)
+                results[p["name"]] = {
+                    "tier": tier, "score": score, "delay_ms": delay,
+                    "exit_ip": info.get("query"),
+                    "country_code": info.get("countryCode"),
+                    "country": info.get("country"),
+                    "isp": info.get("isp"), "org": info.get("org"),
+                    "asn": info.get("as"),
+                    "hosting": bool(info.get("hosting")),
+                    "proxy": bool(info.get("proxy")),
+                    "mobile": bool(info.get("mobile")),
+                }
+            except Exception as e:
+                print(f"purity check failed for {p['name']}: {e}")
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+    return results
+
+
+def write_subscription(proxies, sub_bin, filename, artifact):
+    links = pipeline.convert_proxies(
+        proxies=list(proxies), subconverter_bin=sub_bin,
+        workspace=os.path.join(AGG, "subconverter"),
+        source_file=f"{artifact}.yaml", dest_file=f"{artifact}-mixed.txt",
+        artifact=f"convert_{artifact}", target="mixed",
+        emoji=True, list_only=True,
+    )
+    lines = [l for l in (links or "").splitlines() if "://" in l]
+    if not lines:
+        return 0
+    sub_b64 = base64.b64encode("\n".join(lines).encode()).decode()
+    with open(os.path.join(ROOT, filename), "w", encoding="utf8") as f:
+        f.write(sub_b64 + "\n")
+    return len(lines)
+
+
+def self_commit():
+    """In GitHub Actions, commit all outputs (incl. purity files the
+    workflow's own commit step does not know about)."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    files = ["subscription.txt", "clash.yaml", "status.json",
+             "subscription-clean.txt", "purity.json", "README.md"]
+    files = [f for f in files if os.path.exists(os.path.join(ROOT, f))]
+    def git(*args):
+        return subprocess.run(["git", "-C", ROOT, *args],
+                              capture_output=True, text=True)
+    git("config", "user.name", "github-actions[bot]")
+    git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+    git("add", *files)
+    if git("diff", "--cached", "--quiet").returncode == 0:
+        print("self-commit: no changes")
+        return
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    git("commit", "-m", f"chore: refresh alive nodes {stamp}")
+    push = git("push", "origin", "HEAD:main")
+    print("self-commit push:", push.returncode, push.stderr.strip()[-300:])
 
 
 def fetch_proxies(sub_bin):
@@ -110,14 +257,17 @@ def main():
 
     delays = [d for _, d in alive]
     print(f"delay ms min={delays[0]} median={statistics.median(delays)} max={delays[-1]}")
-    def plain(obj):
-        if isinstance(obj, dict):
-            return {str(k): plain(v) for k, v in obj.items()}
-        if isinstance(obj, list):
-            return [plain(v) for v in obj]
-        if isinstance(obj, str):
-            return str(obj)
-        return obj
+
+    purity = {}
+    if os.environ.get("GITHUB_ACTIONS") == "true" or os.environ.get("PURITY_CHECK") == "1":
+        try:
+            purity = purity_check(alive, clash_bin)
+        except Exception as e:
+            print(f"purity stage failed, continuing without it: {e}")
+        tiers = {}
+        for info in purity.values():
+            tiers[info["tier"]] = tiers.get(info["tier"], 0) + 1
+        print(f"purity checked: {len(purity)} tiers: {tiers}")
 
     alive_proxies = [plain(p) for p, _ in alive]
     for p in alive_proxies:
@@ -158,15 +308,56 @@ def main():
     with open(os.path.join(ROOT, "clash.yaml"), "w", encoding="utf8") as f:
         yaml.safe_dump(full, f, allow_unicode=True, sort_keys=False)
 
+    # Clean subscription: A-tier exits (non-datacenter, unflagged),
+    # falling back to B-tier if A is too small. One node per exit IP.
+    clean_count = 0
+    if purity:
+        by_name = {p["name"]: p for p in alive_proxies}
+        ranked = sorted(purity.items(),
+                        key=lambda kv: (-kv[1]["score"], kv[1]["delay_ms"]))
+        clean, seen_ips = [], set()
+        for name, info in ranked:
+            if info["tier"] != "A" or info["exit_ip"] in seen_ips:
+                continue
+            seen_ips.add(info["exit_ip"])
+            node = dict(by_name[name])
+            node["name"] = f"[A纯净|{info['country_code']}] {name}"
+            clean.append(node)
+        if len(clean) < 3:
+            for name, info in ranked:
+                if info["tier"] != "B" or info["exit_ip"] in seen_ips:
+                    continue
+                seen_ips.add(info["exit_ip"])
+                node = dict(by_name[name])
+                node["name"] = f"[B较净|{info['country_code']}] {name}"
+                clean.append(node)
+        if clean:
+            clean_count = write_subscription(
+                clean, sub_bin, "subscription-clean.txt", "clean")
+            print(f"clean nodes: {len(clean)} share links: {clean_count}")
+        with open(os.path.join(ROOT, "purity.json"), "w", encoding="utf8") as f:
+            json.dump({
+                "updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "checked": len(purity),
+                "tiers": {t: sum(1 for i in purity.values() if i["tier"] == t)
+                          for t in "ABCD"},
+                "clean_links": clean_count,
+                "nodes": [{"name": n, **i} for n, i in ranked],
+            }, f, ensure_ascii=False, indent=2)
+
     meta = {
         "updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "tested": len(tested), "alive": len(alive),
         "delay_ms": {"min": delays[0], "median": statistics.median(delays), "max": delays[-1]},
-        "nodes": [{"name": p["name"], "type": p.get("type"), "delay_ms": d} for p, d in alive],
+        "purity_checked": len(purity), "clean_links": clean_count,
+        "nodes": [{"name": p["name"], "type": p.get("type"), "delay_ms": d,
+                   "purity_tier": purity.get(p["name"], {}).get("tier")}
+                  for p, d in alive],
     }
     with open(os.path.join(ROOT, "status.json"), "w", encoding="utf8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
     print("wrote subscription.txt, clash.yaml, status.json")
+    self_commit()
     return 0
 
 

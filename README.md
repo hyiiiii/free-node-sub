@@ -15,3 +15,9 @@ Shadowrocket subscription URL :
 Nodes come from public lists published for free use and are tested from
 GitHub's runners, so delays are indicative only. Free nodes are short
 lived and untrusted: use as a backup, never for banking or main accounts.
+
+- `subscription-clean.txt` — purity-filtered subscription: only nodes
+  whose exit IP is non-datacenter and not flagged as proxy/VPN
+  (A-tier; B-tier fallback). Exit IPs are checked through the node
+  itself via ip-api flags (hosting/proxy/mobile) on every run.
+- `purity.json` — per-node exit IP, ISP, flags and purity tier.
