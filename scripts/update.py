@@ -179,6 +179,34 @@ def purity_check(alive, clash_bin):
     return results
 
 
+def manual_link(p):
+    t = str(p.get("type", "")).lower()
+    server, port = p.get("server"), p.get("port")
+    if not server or not port:
+        return None
+    name = urllib.parse.quote(str(p.get("name", "")), safe="")
+    user = urllib.parse.quote(str(p.get("username", "")), safe="")
+    pwd = urllib.parse.quote(str(p.get("password", "")), safe="")
+    auth = f"{user}:{pwd}@" if user or pwd else ""
+    if t == "http":
+        scheme = "https" if p.get("tls") else "http"
+        return f"{scheme}://{auth}{server}:{port}#{name}"
+    if t in ("socks5", "socks"):
+        return f"socks://{auth}{server}:{port}#{name}"
+    if t == "anytls":
+        params = {}
+        if p.get("sni"):
+            params["sni"] = p["sni"]
+        if p.get("skip-cert-verify"):
+            params["insecure"] = "1"
+        if p.get("alpn"):
+            alpn = p["alpn"]
+            params["alpn"] = ",".join(alpn) if isinstance(alpn, list) else str(alpn)
+        q = ("?" + urllib.parse.urlencode(params)) if params else ""
+        return f"anytls://{pwd}@{server}:{port}{q}#{name}"
+    return None
+
+
 def write_subscription(proxies, sub_bin, filename, artifact):
     links = pipeline.convert_proxies(
         proxies=list(proxies), subconverter_bin=sub_bin,
@@ -188,6 +216,13 @@ def write_subscription(proxies, sub_bin, filename, artifact):
         emoji=True, list_only=True,
     )
     lines = [l for l in (links or "").splitlines() if "://" in l]
+    # Subconverter drops http/anytls/socks nodes; build those links by hand
+    # (Shadowrocket supports all three) so clean residential exits in
+    # those protocols are not lost.
+    for p in proxies:
+        link = manual_link(p)
+        if link:
+            lines.append(link)
     if not lines:
         return 0
     sub_b64 = base64.b64encode("\n".join(lines).encode()).decode()
