@@ -1,0 +1,364 @@
+mixed-port: 7890
+allow-lan: false
+mode: Rule
+log-level: info
+proxies:
+- name: 美国 | USA 13-1A
+  server: us010.fjolskylduoryggisverndar.com
+  port: 443
+  type: anytls
+  password: 01a2471c-8430-7592-81d4-f7ae9bfa2a00
+  udp: true
+  skip-cert-verify: true
+- name: 巴西 | BRA 1
+  server: 151.244.213.9
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: PROXYPOOL | 巴西 | BRA 5
+  server: 151.244.213.25
+  port: 52014
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  tls: true
+  flow: xtls-rprx-vision
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  servername: cloudflare.com
+  client-fingerprint: random
+  network: tcp
+  udp: true
+- name: SS-BR-1626
+  server: 151.244.213.27
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: 巴西|非代理 广播|03
+  server: 151.244.213.60
+  port: 11371
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: 巴西|非代理 广播|06
+  server: 151.244.213.54
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: 美国|非代理 广播|01
+  server: 178.93.231.8
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: 美国|代理 原生|02
+  server: 193.151.161.8
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: 美国|非代理 广播|03
+  server: 188.208.49.16
+  port: 52014
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  tls: true
+  flow: xtls-rprx-vision
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  servername: cloudflare.com
+  client-fingerprint: random
+  network: tcp
+  udp: true
+- name: SS-GB-1625... 3
+  server: 172.99.190.64
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: 德国 | DEU 8
+  server: 64.204.147.53
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: 新加坡|非代理 广播|03
+  server: 91.124.168.18
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: 新加坡|非代理 广播|04
+  server: 91.124.168.17
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: DE-10|1.0MB S
+  server: de004.fjolskylduoryggisverndar.com
+  port: 443
+  type: anytls
+  password: 01a2471c-8430-7592-81d4-f7ae9bfa2a00
+  udp: true
+  skip-cert-verify: true
+- name: 芬兰|非代理 广播|01
+  server: 82.41.162.246
+  port: 443
+  type: vless
+  uuid: 6ef0be70-f97a-449e-8172-3e7b81b65747
+  tls: true
+  reality-opts:
+    public-key: McJlRg7CqztfclP5SO-VabRSImxBhLl7SqY6IBmlIHk
+    short-id: 0962c67e1369530c
+  servername: de09b2g.fi-p2.safetunn.shop
+  client-fingerprint: firefox
+  network: grpc
+  grpc-opts:
+    grpc-mode: gun
+    grpc-service-name: f2f5fad2c5c2
+  udp: true
+- name: 罗马尼亚
+  server: 188.208.48.9
+  port: 19999
+  type: ss
+  cipher: aes-256-gcm
+  password: ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=
+  udp: true
+- name: 新加坡|非代理 广播|01
+  server: 91.124.168.16
+  port: 52014
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  tls: true
+  flow: xtls-rprx-vision
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  servername: cloudflare.com
+  client-fingerprint: random
+  network: tcp
+  udp: true
+- name: 美国 | USA 5-1A
+  server: 68.67.199.44
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: 美国 | USA 16
+  server: 173.245.49.24
+  port: 443
+  type: vless
+  uuid: 54a84681-99f5-4cff-b42a-832746b0877d
+  tls: true
+  alpn:
+  - http/1.1
+  servername: xx.jimobenpao.com
+  client-fingerprint: chrome
+  network: ws
+  ws-opts:
+    path: /
+    headers:
+      Host: xx.jimobenpao.com
+  udp: true
+- name: 新加坡| RIPAOJIEDIAN 1
+  server: 91.124.168.6
+  port: 11371
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  servername: xmfhlpy.com
+  udp: true
+- name: 德国|非代理 广播|04
+  server: 178.208.186.8
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: 比利时|非代理 广播|01
+  server: 178.20.46.61
+  port: 2053
+  type: vless
+  uuid: ec25f1e3-9a28-4222-ab0e-1f2d8ac8d426
+  tls: true
+  flow: xtls-rprx-vision
+  reality-opts:
+    public-key: e-PWE_TTSNjorZpA48yifjGLdzNnlo04IVDOzVHKNnQ
+    short-id: be6f7f3b9e3a816c
+  servername: spbu.ru
+  client-fingerprint: chrome
+  network: tcp
+  udp: true
+- name: BR-5|2.0MB S
+  server: 151.244.213.24
+  port: 11371
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: false
+  servername: xmfhlpy.com
+  udp: true
+- name: 瑞典|代理 广播|01
+  server: 45.159.13.7
+  port: 52014
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  tls: true
+  flow: xtls-rprx-vision
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  servername: cloudflare.com
+  client-fingerprint: random
+  network: tcp
+  udp: true
+- name: 新加坡|非代理 广播|05
+  server: 91.124.168.8
+  port: 1270
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: 德国 | DEU 4
+  server: 64.204.147.69
+  port: 11371
+  type: vmess
+  uuid: 5c040f1d-45db-43bd-8d46-e4950e433735
+  alterId: 0
+  cipher: auto
+  tls: true
+  skip-cert-verify: true
+  servername: xmfhlpy.com
+  udp: true
+- name: PROXYPOOL | 巴西 | BRA 4
+  server: 151.244.213.52
+  port: 52014
+  type: vless
+  uuid: 652c1a22-1b2a-42f0-8b01-16de5ca99da3
+  tls: true
+  flow: xtls-rprx-vision
+  reality-opts:
+    public-key: JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s
+    short-id: d4b7e8c1a9f2b3e5
+  servername: cloudflare.com
+  client-fingerprint: random
+  network: tcp
+  udp: true
+proxy-groups:
+- name: 🚀 节点选择
+  type: select
+  proxies:
+  - ♻️ 自动选择
+  - 美国 | USA 13-1A
+  - 巴西 | BRA 1
+  - PROXYPOOL | 巴西 | BRA 5
+  - SS-BR-1626
+  - 巴西|非代理 广播|03
+  - 巴西|非代理 广播|06
+  - 美国|非代理 广播|01
+  - 美国|代理 原生|02
+  - 美国|非代理 广播|03
+  - SS-GB-1625... 3
+  - 德国 | DEU 8
+  - 新加坡|非代理 广播|03
+  - 新加坡|非代理 广播|04
+  - DE-10|1.0MB S
+  - 芬兰|非代理 广播|01
+  - 罗马尼亚
+  - 新加坡|非代理 广播|01
+  - 美国 | USA 5-1A
+  - 美国 | USA 16
+  - 新加坡| RIPAOJIEDIAN 1
+  - 德国|非代理 广播|04
+  - 比利时|非代理 广播|01
+  - BR-5|2.0MB S
+  - 瑞典|代理 广播|01
+  - 新加坡|非代理 广播|05
+  - 德国 | DEU 4
+  - PROXYPOOL | 巴西 | BRA 4
+- name: ♻️ 自动选择
+  type: url-test
+  url: https://www.google.com/favicon.ico
+  interval: 300
+  tolerance: 100
+  proxies:
+  - 美国 | USA 13-1A
+  - 巴西 | BRA 1
+  - PROXYPOOL | 巴西 | BRA 5
+  - SS-BR-1626
+  - 巴西|非代理 广播|03
+  - 巴西|非代理 广播|06
+  - 美国|非代理 广播|01
+  - 美国|代理 原生|02
+  - 美国|非代理 广播|03
+  - SS-GB-1625... 3
+  - 德国 | DEU 8
+  - 新加坡|非代理 广播|03
+  - 新加坡|非代理 广播|04
+  - DE-10|1.0MB S
+  - 芬兰|非代理 广播|01
+  - 罗马尼亚
+  - 新加坡|非代理 广播|01
+  - 美国 | USA 5-1A
+  - 美国 | USA 16
+  - 新加坡| RIPAOJIEDIAN 1
+  - 德国|非代理 广播|04
+  - 比利时|非代理 广播|01
+  - BR-5|2.0MB S
+  - 瑞典|代理 广播|01
+  - 新加坡|非代理 广播|05
+  - 德国 | DEU 4
+  - PROXYPOOL | 巴西 | BRA 4
+rules:
+- MATCH,🚀 节点选择

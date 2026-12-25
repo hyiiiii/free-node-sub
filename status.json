@@ -1,0 +1,147 @@
+{
+  "updated_at_utc": "2026-12-25T09:30:28Z",
+  "tested": 449,
+  "alive": 27,
+  "delay_ms": {
+    "min": 568,
+    "median": 3828,
+    "max": 5747
+  },
+  "nodes": [
+    {
+      "name": "美国 | USA 13-1A",
+      "type": "anytls",
+      "delay_ms": 568
+    },
+    {
+      "name": "巴西 | BRA 1",
+      "type": "ss",
+      "delay_ms": 964
+    },
+    {
+      "name": "PROXYPOOL | 巴西 | BRA 5",
+      "type": "vless",
+      "delay_ms": 1159
+    },
+    {
+      "name": "SS-BR-1626",
+      "type": "ss",
+      "delay_ms": 1633
+    },
+    {
+      "name": "巴西|非代理 广播|03",
+      "type": "vmess",
+      "delay_ms": 1738
+    },
+    {
+      "name": "巴西|非代理 广播|06",
+      "type": "ss",
+      "delay_ms": 3084
+    },
+    {
+      "name": "美国|非代理 广播|01",
+      "type": "vmess",
+      "delay_ms": 3222
+    },
+    {
+      "name": "美国|代理 原生|02",
+      "type": "vmess",
+      "delay_ms": 3354
+    },
+    {
+      "name": "美国|非代理 广播|03",
+      "type": "vless",
+      "delay_ms": 3441
+    },
+    {
+      "name": "SS-GB-1625... 3",
+      "type": "ss",
+      "delay_ms": 3442
+    },
+    {
+      "name": "德国 | DEU 8",
+      "type": "vmess",
+      "delay_ms": 3690
+    },
+    {
+      "name": "新加坡|非代理 广播|03",
+      "type": "ss",
+      "delay_ms": 3728
+    },
+    {
+      "name": "新加坡|非代理 广播|04",
+      "type": "vmess",
+      "delay_ms": 3788
+    },
+    {
+      "name": "DE-10|1.0MB S",
+      "type": "anytls",
+      "delay_ms": 3828
+    },
+    {
+      "name": "芬兰|非代理 广播|01",
+      "type": "vless",
+      "delay_ms": 4035
+    },
+    {
+      "name": "罗马尼亚",
+      "type": "ss",
+      "delay_ms": 4093
+    },
+    {
+      "name": "新加坡|非代理 广播|01",
+      "type": "vless",
+      "delay_ms": 4223
+    },
+    {
+      "name": "美国 | USA 5-1A",
+      "type": "vmess",
+      "delay_ms": 4397
+    },
+    {
+      "name": "美国 | USA 16",
+      "type": "vless",
+      "delay_ms": 4459
+    },
+    {
+      "name": "新加坡| RIPAOJIEDIAN 1",
+      "type": "vmess",
+      "delay_ms": 4510
+    },
+    {
+      "name": "德国|非代理 广播|04",
+      "type": "vmess",
+      "delay_ms": 4635
+    },
+    {
+      "name": "比利时|非代理 广播|01",
+      "type": "vless",
+      "delay_ms": 4720
+    },
+    {
+      "name": "BR-5|2.0MB S",
+      "type": "vmess",
+      "delay_ms": 4921
+    },
+    {
+      "name": "瑞典|代理 广播|01",
+      "type": "vless",
+      "delay_ms": 5056
+    },
+    {
+      "name": "新加坡|非代理 广播|05",
+      "type": "vmess",
+      "delay_ms": 5105
+    },
+    {
+      "name": "德国 | DEU 4",
+      "type": "vmess",
+      "delay_ms": 5649
+    },
+    {
+      "name": "PROXYPOOL | 巴西 | BRA 4",
+      "type": "vless",
+      "delay_ms": 5747
+    }
+  ]
+}
