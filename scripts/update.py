@@ -156,10 +156,19 @@ def server_asn_tags(candidates):
     except Exception as e:
         print(f"ip2asn download failed, skipping pre-filter: {e}")
         return {}
-    tags = {}
-    for p, _ in candidates:
+    socket.setdefaulttimeout(3)
+    def resolve(p):
         try:
-            ip = socket.gethostbyname(str(p.get("server")))
+            return p, socket.gethostbyname(str(p.get("server")))
+        except Exception:
+            return p, None
+    tags = {}
+    with ThreadPoolExecutor(max_workers=48) as ex:
+        resolved = list(ex.map(resolve, [p for p, _ in candidates]))
+    for p, ip in resolved:
+        if not ip:
+            continue
+        try:
             n = int(ipaddress.IPv4Address(ip))
         except Exception:
             continue
