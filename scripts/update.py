@@ -114,6 +114,67 @@ def score_purity(info):
     return "D", 10
 
 
+EDU_KEYWORDS = (
+    "university", "college", "education", "research network", "nren",
+    "dfn", "switch", "janet", "geant", "internet2", "cernet", "amres",
+    "uran", "kren", "renater", "surfnet", "belnet", "cesnet", "psnc",
+    "seoul national", "mit ", "massachusetts institute",
+)
+
+
+def rare_type(info):
+    """Starlink only by ASN (AS14593), education by ISP/org identity."""
+    asn_text = str(info.get("asn") or "")
+    if "14593" in asn_text:
+        return "starlink"
+    text = " ".join(str(info.get(k) or "") for k in ("isp", "org", "asn")).lower()
+    if any(k in text for k in EDU_KEYWORDS):
+        return "edu"
+    return None
+
+
+def server_asn_tags(candidates):
+    """Offline ip2asn lookup of candidate server IPs (Actions only).
+    Returns {proxy_name: 'starlink'|'edu'} for pre-filter priority."""
+    import bisect
+    import gzip
+    import ipaddress
+    import socket
+    try:
+        raw = urllib.request.urlopen(
+            "https://iptoasn.com/data/ip2asn-v4.tsv.gz", timeout=60).read()
+        rows = []
+        for line in gzip.decompress(raw).decode(errors="replace").splitlines():
+            parts = line.split("\t")
+            if len(parts) < 5 or parts[2] == "0":
+                continue
+            rows.append((int(ipaddress.IPv4Address(parts[0])),
+                         int(ipaddress.IPv4Address(parts[1])),
+                         parts[2], parts[4].lower()))
+        rows.sort()
+        starts = [r[0] for r in rows]
+    except Exception as e:
+        print(f"ip2asn download failed, skipping pre-filter: {e}")
+        return {}
+    tags = {}
+    for p, _ in candidates:
+        try:
+            ip = socket.gethostbyname(str(p.get("server")))
+            n = int(ipaddress.IPv4Address(ip))
+        except Exception:
+            continue
+        i = bisect.bisect_right(starts, n) - 1
+        if i < 0 or n > rows[i][1]:
+            continue
+        asn, org = rows[i][2], rows[i][3]
+        if asn == "14593":
+            tags[p["name"]] = "starlink"
+        elif any(k in org for k in EDU_KEYWORDS):
+            tags[p["name"]] = "edu"
+    print(f"ip2asn pre-filter tags: {len(tags)}")
+    return tags
+
+
 def purity_check(alive, clash_bin):
     """Connect through each candidate node and record its exit IP info.
     Returns {proxy_name: {tier, score, exit_ip, country, isp, ...}}."""
@@ -122,9 +183,17 @@ def purity_check(alive, clash_bin):
     # Residential exits are rarely the fastest; check name-hinted
     # native/residential nodes first, then by delay. One per server.
     hints = ("非代理", "原生", "住宅", "家宽", "residential", "native")
-    candidates.sort(key=lambda x: (
-        0 if any(h in str(x[0].get("name", "")).lower() for h in hints) else 1,
-        x[1]))
+    asn_tags = server_asn_tags(candidates)
+    def priority(x):
+        tag = asn_tags.get(x[0]["name"])
+        if tag == "starlink":
+            return (0, x[1])
+        if tag == "edu":
+            return (1, x[1])
+        if any(h in str(x[0].get("name", "")).lower() for h in hints):
+            return (2, x[1])
+        return (3, x[1])
+    candidates.sort(key=priority)
     seen, unique = set(), []
     for p, d in candidates:
         key = (str(p.get("server")), str(p.get("port")))
@@ -182,6 +251,9 @@ def purity_check(alive, clash_bin):
                 tier, score = score_purity(info)
                 results[p["name"]] = {
                     "tier": tier, "score": score, "delay_ms": delay,
+                    "rare_type": rare_type({
+                        "isp": info.get("isp"), "org": info.get("org"),
+                        "asn": info.get("as")}),
                     "exit_ip": info.get("query"),
                     "country_code": info.get("countryCode"),
                     "country": info.get("country"),
@@ -260,7 +332,7 @@ def self_commit():
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
     files = ["subscription.txt", "clash.yaml", "status.json",
-             "subscription-clean.txt", "subscription-clean-plus.txt",
+             "subscription-clean.txt", "subscription-clean-plus.txt", "subscription-rare.txt",
              "purity.json", "README.md"]
     files = [f for f in files if os.path.exists(os.path.join(ROOT, f))]
     def git(*args):
@@ -432,8 +504,21 @@ def main():
             plus.append(node)
         if plus:
             n = write_subscription(plus, sub_bin,
-                                   "subscription-clean-plus.txt", "cleanplus")
+                                   "subscription-clean-plus.txt", "subscription-rare.txt", "cleanplus")
             print(f"clean-plus nodes: {len(plus)} share links: {n}")
+        rare, seen_rare = [], set()
+        for name, info in ranked:
+            if not info.get("rare_type") or info["exit_ip"] in seen_rare:
+                continue
+            seen_rare.add(info["exit_ip"])
+            node = dict(by_name[name])
+            label = "星链" if info["rare_type"] == "starlink" else "教育"
+            node["name"] = f"[{label}|{info['country_code']}] {name}"
+            rare.append(node)
+        if rare:
+            n = write_subscription(rare, sub_bin,
+                                   "subscription-rare.txt", "rare")
+            print(f"rare nodes: {len(rare)} share links: {n}")
         with open(os.path.join(ROOT, "purity.json"), "w", encoding="utf8") as f:
             json.dump({
                 "updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
